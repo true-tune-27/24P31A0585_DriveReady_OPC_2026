@@ -26,9 +26,12 @@ Each day's folder contains:
 
 | Day | Folder | Topic |
 | --- | --- | --- |
-| Day 1 | [day1/](./day1/) | How LLMs Work & Your First API Call |
-| Day 2 | [day2/](./day2/) | Prompts, Memory & Python for Agents |
-| Day 3 | [day3/](./day3/) | Your First Agent & LangChain Basics with Automated Testing |
+| Day 1 | [day1/](./day1/) | How LLMs Work & Your First API Call (CarePlus Hospital Agent) |
+| Day 2 | [day2/](./day2/) | Prompts, Memory & Python for Agents (CarePlus Hospital Agent) |
+| Day 3 | [day3/](./day3/) | Your First Agent, LangChain Basics & Automated Testing (CarePlus Hospital Agent) |
+| Day 4 | [day4/](./day4/) | Tools, Structured Output & Google Sheets (CarePlus Hospital Agent) |
+| Day 5 | [day5/](./day5/) | Memory (Threads) & RAG with ChromaDB (CarePlus Hospital Agent) |
+| Day 6 | [day6/](./day6/) | Workflows, Planning & LangGraph Router (CarePlus Hospital Agent) |
 
 ---
 
