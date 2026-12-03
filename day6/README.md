@@ -1,90 +1,195 @@
-# Day 6: Workflows, Planning, and LangGraph (CarePlus Hospital Agent)
+# Day 6 · Workflows, Planning, and LangGraph
 
-## 1. Task Description
-
-Transition from a single all-in-one agent to a **LangGraph workflow** with specialized agents inside. Build a **CarePlus Hospital** message router that classifies incoming patient messages into `appointment`, `faq`, or `other`, routes them via a conditional edge to focused specialist agents (`faq_agent` or `appointment_agent`), visualizes the graph, and streams step-by-step node updates.
+> **CarePlus Hospital Theme:** Moving from **one giant jack-of-all-trades agent** to a **structured hospital workflow (`LangGraph`)** where a receptionist classifies intent and routes patients to specialized agents!
 
 ---
 
-## 2. Core Concepts Covered
+## 1. What You Will Learn Today (Big Picture)
 
-| Concept | Key Idea | Analogy | Hospital Agent Application |
-| :--- | :--- | :--- | :--- |
-| **Workflows vs. Agents** | **Workflow:** you fix the path in code (predictable). **Agent:** the model chooses steps at runtime (flexible). Best pattern: **workflow outside, agents inside**. | A train on fixed tracks (workflow) + an auto-rickshaw in city traffic (agent). | Outer graph guarantees routing; inner agents choose which tools to call. |
-| **Planning Techniques** | **CoT** (reason step-by-step in 1 reply), **ReAct** (think → tool → observe loop), **Plan-and-Execute** (write full numbered plan first, then execute). | Show exam working (CoT), taste while cooking (ReAct), wedding checklist (Plan-and-Execute). | `faq_agent` and `appointment_agent` use ReAct; complex multi-part tasks benefit from Plan-and-Execute. |
-| **Plain-Python Router** | One structured LLM call (`with_structured_output(Intent)`) + `if / elif / else`. Works for simple cases, but gets messy when adding visualization, state, or approvals. | A hospital reception desk sending patients to the right department. | Replaced by LangGraph so the flow is visual, stateful, and extensible. |
-| **LangGraph State (`TypedDict`)** | One shared dictionary passed through the graph. Each node reads what it needs and returns **only the keys it updates**. | A patient file or car service job card passed between departments. | `HospitalState` holds `message`, `intent`, and `reply`. |
-| **Nodes & Edges** | **Nodes** are Python functions; **edges** connect `START` → nodes → `END`. Always call `builder.compile()` before `.invoke()`. | Stations and lines on a metro map. | `classify`, `faq`, `appointment`, and `other` nodes. |
-| **Conditional Edges** | `add_conditional_edges(from_node, route_fn, mapping)` runs a lightweight function to pick the next node based on `state`. | Railway points or a traffic police officer at a 3-way junction. | `route(state)` returns `state["intent"]` (`"appointment"`, `"faq"`, or `"other"`). |
-| **Draw & Stream** | `draw_mermaid_png()` visualizes the graph; `graph.stream(..., stream_mode="updates")` prints each node's output as it runs. | A ball-by-ball cricket replay vs. only seeing the final scorecard. | Instantly reveals if `classify` misrouted a message before debugging inner agents. |
-| **Specialist Agents** | Give each branch an agent with fewer tools and a shorter prompt. Fewer choices = fewer mistakes. | College office departments (Admissions vs. Exams), each focused on its own rules. | `faq_agent` has no `book_appointment` tool, making accidental bookings impossible. |
+By Day 5, we had a single smart agent with tools, memory, and RAG. So why learn **LangGraph** on Day 6?
+
+Because as a system grows, **one agent with 15 tools and a 2-page prompt gets confused**. It forgets instructions, calls the wrong tool, or mixes up booking steps with FAQ answers.
+
+Day 6 teaches you how to build a **stateful flowchart in code** using **LangGraph**:
+1. **Nodes, Edges, and Conditional Edges** — building blocks of every LangGraph workflow.
+2. **`State` (`TypedDict`)** — the shared clipboard passed from one step to the next.
+3. **Structured Intent Classification (`Intent`)** — forcing a classifier node to output strictly `"appointment"`, `"faq"`, or `"other"`.
+4. **Specialist Sub-Agents** — separating `faq_agent` (reads policies) from `appointment_agent` (books slots).
+5. **Visualizing with `draw_mermaid()`** and **streaming node-by-node updates** (`stream_mode="updates"`).
 
 ---
 
-## 3. LangGraph Router Architecture
+## 2. Files in This Folder
 
-```mermaid
-flowchart LR
-    START((START)) --> classify["classify\n(Intent: appointment | faq | other)"]
-    classify -->|"intent == 'faq'"| faq["faq\n(faq_agent: search_faq, fees, hours)"]
-    classify -->|"intent == 'appointment'"| appt["appointment\n(appointment_agent: fees, book)"]
-    classify -->|"intent == 'other'"| other["other\n(fixed polite greeting)"]
-    faq --> END((END))
-    appt --> END
-    other --> END
+| File | Purpose |
+| :--- | :--- |
+| `day6_langgraph_workflow.py` | Full LangGraph workflow: `HospitalState`, `Intent` classifier, specialist `faq_agent` and `appointment_agent`, conditional routing, Mermaid diagram printer, and streaming execution. |
+| `day6_notebook.ipynb` | Google Colab / Jupyter version with `draw_mermaid_png()` visual graph rendering. |
+| `README.md` | This beginner-friendly study guide. |
+
+---
+
+## 3. Concept-by-Concept Beginner Guide
+
+### Topic 1: Agent vs. Workflow (When to Use Which?)
+
+| Concept | Best Analogy | When to Use |
+| :--- | :--- | :--- |
+| **Single Agent** | One smart intern who decides what to do next on the fly | Simple tasks with 2–4 tools and flexible steps. |
+| **Workflow (`LangGraph`)** | A hospital triage desk + specialized departments | Multi-step processes where **you** want to guarantee the exact order, routing rules, and specialist boundaries. |
+
+Think of CarePlus Hospital in real life:
+- When you walk in, a **Triage Receptionist** doesn't perform blood tests or explain insurance claims themselves—they listen for 5 seconds and send you to either the **FAQ Helpdesk** or the **Appointment Counter**.
+- LangGraph lets you code that exact architecture!
+
+---
+
+### Topic 2: Shared State (`HospitalState`) — The Patient Clipboard
+
+**Plain-English Idea:** Every node in a LangGraph workflow reads from and writes to one shared dictionary called **State**. Think of it like a clipboard that travels with the patient from desk to desk.
+
+In `day6_langgraph_workflow.py`:
+
+```python
+from typing import TypedDict, Optional
+
+class HospitalState(TypedDict):
+    user_message: str
+    intent: Optional[str]
+    reply: Optional[str]
+```
+
+**How it flows:**
+1. At the start (`START`), only `user_message` is filled in (e.g., `"Book pediatrics for Friday at 4 pm"`).
+2. The `classify` node reads `user_message` and returns `{"intent": "appointment"}` — LangGraph merges that onto the clipboard!
+3. The `handle_appointment` node reads `user_message` and returns `{"reply": "..."}` — merged onto the clipboard!
+4. At `END`, the caller reads `state["reply"]`.
+
+> **Key Beginner Rule:** Each node only needs to return the keys it *updates* (e.g. `return {"intent": "faq"}`), **not** the entire dictionary. LangGraph merges updates automatically!
+
+---
+
+### Topic 3: Nodes and Edges (Regular vs. Conditional)
+
+A `StateGraph(HospitalState)` is made of two things:
+
+1. **Nodes** = Python functions (the "desks"):
+   - `classify` — figures out what the patient wants.
+   - `handle_faq` — runs the specialist `faq_agent`.
+   - `handle_appointment` — runs the specialist `appointment_agent`.
+   - `handle_other` — gives a polite fallback message for unrelated queries (like *"What's the weather?"*).
+
+2. **Edges** = Arrows connecting desks:
+   - **Normal edge (`add_edge`):** Always goes one way.
+     - `START -> classify`
+     - `handle_faq -> END`
+     - `handle_appointment -> END`
+     - `handle_other -> END`
+   - **Conditional edge (`add_conditional_edges`):** A traffic cop (`route(state)`) checks `state["intent"]` and chooses the next node dynamically:
+
+```python
+def route(state: HospitalState) -> str:
+    return state["intent"]  # "appointment", "faq", or "other"
+
+builder.add_conditional_edges(
+    "classify",
+    route,
+    {
+        "appointment": "handle_appointment",
+        "faq": "handle_faq",
+        "other": "handle_other",
+    },
+)
 ```
 
 ---
 
-## 4. Implementation Details
+### Topic 4: Structured Intent Classification (`Literal[...]`)
 
-### Files Included
-- **`day6_langgraph_workflow.py`** — Complete Python script containing:
-  - `HospitalState(TypedDict)` with `message: str`, `intent: str`, `reply: str`.
-  - `Intent(BaseModel)` using `Literal["appointment", "faq", "other"]` with detailed `Field(description=...)` so `llm.with_structured_output(Intent)` never returns an unexpected label.
-  - `faq_agent` — Tools: `[search_hospital_faq, get_consultation_fee, is_opd_open]`.
-  - `appointment_agent` — Tools: `[get_consultation_fee, book_appointment]`.
-  - `build_hospital_graph()` — Wires `StateGraph(HospitalState)`, nodes, `START`, `add_conditional_edges`, and `END`, then compiles.
-  - `main()` — Prints the Mermaid diagram (`graph.get_graph().draw_mermaid()`) and runs `graph.stream({"message": msg}, stream_mode="updates")` on 4 test messages.
-- **`day6_notebook.ipynb`** — Google Colab / Jupyter notebook rendering the visual graph via `display(Image(graph.get_graph().draw_mermaid_png()))` and streaming updates.
+How do we make sure `classify` *never* returns `"booking"` or `"I think it's an appointment"` (which would crash the router)?
 
-### Common Pitfalls & Fixes
-| Issue | Cause | Fix |
+We use **Pydantic + `Literal`**:
+
+```python
+from typing import Literal
+from pydantic import BaseModel
+
+class Intent(BaseModel):
+    intent: Literal["appointment", "faq", "other"]
+```
+
+Because `Literal["appointment", "faq", "other"]` restricts the LLM to **only those 3 exact strings**, `route(state)` is guaranteed to match one of the keys in `add_conditional_edges(...)`!
+
+---
+
+### Topic 5: Specialist Agents Inside Nodes
+
+Instead of giving one agent every tool:
+- `faq_agent` only gets `search_hospital_faq` + a concise FAQ-answering prompt.
+- `appointment_agent` only gets `get_consultation_fee`, `is_opd_open`, and `book_appointment` + a booking prompt.
+
+**Benefits:**
+- Shorter prompts -> faster, cheaper, fewer hallucinations.
+- Better security -> the FAQ desk cannot accidentally book an appointment!
+
+---
+
+### Topic 6: Visualizing & Streaming Your Graph
+
+1. **Visualize the flowchart:**
+   - `graph.get_graph().draw_mermaid()` prints Mermaid text you can paste into any viewer (or GitHub Markdown!).
+   - In `day6_notebook.ipynb`, `draw_mermaid_png()` renders a clean PNG diagram right inside Colab.
+
+2. **Watch every step live (`stream_mode="updates"`):**
+   ```python
+   for step in graph.stream({"user_message": query}, stream_mode="updates"):
+       print(step)
+   ```
+   Instead of waiting silently until `END`, you see each node report in real time:
+   - `{'classify': {'intent': 'appointment'}}`
+   - `{'handle_appointment': {'reply': '...'}}`
+
+---
+
+## 4. Visual Flowchart of CarePlus Hospital Day 6
+
+```mermaid
+flowchart TD
+    START([START]) --> classify["classify (Intent LLM)"]
+    classify -->|intent == 'appointment'| handle_appointment["handle_appointment (appointment_agent)"]
+    classify -->|intent == 'faq'| handle_faq["handle_faq (faq_agent)"]
+    classify -->|intent == 'other'| handle_other["handle_other (polite fallback)"]
+    handle_appointment --> END([END])
+    handle_faq --> END
+    handle_other --> END
+```
+
+---
+
+## 5. Common Beginner Mistakes & Fixes
+
+| Mistake | Why It Happens | How to Fix |
 | :--- | :--- | :--- |
-| `Graph must have an entrypoint` | Missing `add_edge(START, "classify")` | Always connect `START` to your first node. |
-| KeyError / routing mismatch | Classifier returns a label not in the conditional mapping | Keep `Literal[...]` in `Intent` and the mapping dict in `add_conditional_edges` in sync. |
-| Question routed to `appointment` | Ambiguous `Field(description=...)` | Clarify in `Field` that asking *whether* or *how much* is `faq`, while *booking* is `appointment`. |
+| `KeyError` during conditional routing | Classifier returned a string not listed in `add_conditional_edges` mapping | Always constrain the classifier with Pydantic `Literal[...]` matching the exact dict keys. |
+| Node overwrites previous state fields | Returning a fresh dict expecting it to replace nothing, or mutating incorrectly | Only return the keys your node changes (`{"intent": ...}`). |
+| Graph forgets to call `.compile()` | Calling `.invoke()` on `StateGraph` instead of the compiled graph | Always do `graph = builder.compile()` before `.invoke()` or `.stream()`. |
 
 ---
 
-## 5. Execution Instructions
+## 6. How to Run
 
-### Option A: Google Colab
-1. Upload `day6_notebook.ipynb` to Google Colab.
-2. Add `GROQ_API_KEY` to Colab **Secrets** with **Notebook access** enabled.
-3. Run all cells in order to see the rendered Mermaid graph and streamed node updates.
-   *(Note: `draw_mermaid_png()` requires internet access to render the PNG.)*
-
-### Option B: Local Python Environment (Windows PowerShell)
-1. Install dependencies:
-   ```powershell
-   pip install langchain langchain-groq langgraph chromadb pydantic
-   ```
-2. Set your Groq API key:
-   ```powershell
-   $env:GROQ_API_KEY = "your_groq_api_key_here"
-   ```
-3. Run the script:
-   ```powershell
-   python day6_langgraph_workflow.py
-   ```
+```powershell
+pip install langchain langchain-groq langgraph chromadb pydantic
+$env:GROQ_API_KEY="your_groq_api_key_here"
+python day6_langgraph_workflow.py
+```
 
 ---
 
-## 6. Learning Outcomes
+## 7. Learning Outcomes & Self-Check
 
-- Learned how to design hybrid systems: **predictable workflows outside, flexible specialist agents inside**.
-- Compared **Chain-of-Thought**, **ReAct**, and **Plan-and-Execute** planning patterns.
-- Built a complete **LangGraph `StateGraph`** with `TypedDict` state, nodes, edges, and conditional routing.
-- Visualized graph topology with Mermaid and debugged step-by-step execution using `stream_mode="updates"`.
-- Reduced tool-selection errors by scoping each specialist agent (`faq_agent` vs. `appointment_agent`) to only the tools and prompt rules its job requires.
+After finishing Day 6, you should be able to explain:
+1. The difference between a single autonomous agent and a LangGraph workflow.
+2. What `State`, a **Node**, an **Edge**, and a **Conditional Edge** do.
+3. Why `Literal["appointment", "faq", "other"]` prevents routing bugs.
+4. Why `stream_mode="updates"` is useful for debugging workflows.
