@@ -32,6 +32,9 @@ Each day's folder contains:
 | Day 4 | [day4/](./day4/) | Tools, Structured Output & Google Sheets (CarePlus Hospital Agent) |
 | Day 5 | [day5/](./day5/) | Memory (Threads) & RAG with ChromaDB (CarePlus Hospital Agent) |
 | Day 6 | [day6/](./day6/) | Workflows, Planning & LangGraph Router (CarePlus Hospital Agent) |
+| Day 7 | [day7/](./day7/) | VS Code, Hand-offs & Admin Approval (`interrupt` / `resume`) (CarePlus Hospital Agent) |
+| Day 8 | [day8/](./day8/) | Multi-Agent AI Workforce with a Supervisor & Logging (CarePlus Hospital Agent) |
+| Day 9 | [day9/](./day9/) | Capstone: Telegram Bot, Google Sheets & Gmail Adapters (CarePlus Hospital Agent) |
 
 ---
 
