@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" fill="none">
+  <rect width="360" height="360" rx="24" fill="#f0fdfa"/>
+  <circle cx="180" cy="180" r="145" fill="#ccfbf1"/>
+  <!-- Coat & Shoulders -->
+  <path d="M75 340 C75 262 118 232 180 232 C242 232 285 262 285 340 Z" fill="#ffffff" stroke="#0f766e" stroke-width="4"/>
+  <path d="M150 232 L180 295 L210 232" fill="#0f766e" fill-opacity="0.14"/>
+  <!-- Head & Hair -->
+  <circle cx="180" cy="142" r="56" fill="#0f172a"/>
+  <circle cx="180" cy="150" r="46" fill="#f1c27d"/>
+  <path d="M134 138 C142 106 218 106 226 138 C210 122 150 122 134 138 Z" fill="#0f172a"/>
+  <!-- Smile & Eyes -->
+  <circle cx="163" cy="148" r="4" fill="#0f172a"/>
+  <circle cx="197" cy="148" r="4" fill="#0f172a"/>
+  <path d="M167 167 Q180 177 193 167" stroke="#9a3412" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Stethoscope -->
+  <path d="M138 238 C138 286 222 286 222 238" stroke="#0f766e" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="180" cy="295" r="11" fill="#0f766e"/>
+  <circle cx="180" cy="295" r="5" fill="#5eead4"/>
+</svg>

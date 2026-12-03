@@ -14,6 +14,14 @@ This repository documents my learning journey in the **Drive Ready AI Agents Tra
 
 ---
 
+## Featured Production Project: Care Hospitals Management System
+
+- **[Care Hospitals Web HMS (`care_hospitals_web/`)](./care_hospitals_web/)** — Full-stack AI Hospital Management System (**FastAPI + React 18 + Tailwind CSS + ReportLab + LangChain/Groq + ChromaDB + SQLite**) with 6 role-based portals (**Patient, Reception & Billing, Private Physician, Medicine Dispensary, Lab Dispensary, Chairman**), 5-language **AI Voice Customer Care**, zero-roaming bedside diagnostics & direct e-prescriptions, and NABL-grade PDFs with vector digital signatures.
+- **[Care Hospitals 3-Bot Telegram Suite (`care_hospitals_suite/`)](./care_hospitals_suite/)** — Multi-bot Telegram architecture (**Patient Bot, Hospital Bot, Private Doctor Team Bot**).
+- **[Care Hospitals Single Telegram Bot (`care_hospitals_bot/`)](./care_hospitals_bot/)** — Unified Telegram receptionist, team, and customer care bot.
+
+---
+
 ## Repository Structure
 
 Each day's folder contains:

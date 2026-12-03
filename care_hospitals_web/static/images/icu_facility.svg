@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" fill="none">
+  <rect width="640" height="400" rx="22" fill="#0f172a"/>
+  <rect x="36" y="36" width="568" height="328" rx="16" fill="#1e293b" stroke="#0d9488" stroke-width="2"/>
+  <!-- Surgical Overhead Light -->
+  <path d="M260 36 L260 72 M210 88 C210 70 310 70 310 88 Z" stroke="#5eead4" stroke-width="5" fill="#14b8a6" fill-opacity="0.35"/>
+  <!-- Operating Bed -->
+  <rect x="145" y="245" width="260" height="28" rx="10" fill="#e2e8f0"/>
+  <rect x="255" y="273" width="40" height="62" rx="6" fill="#64748b"/>
+  <rect x="215" y="330" width="120" height="14" rx="7" fill="#94a3b8"/>
+  <!-- Vital Monitor -->
+  <rect x="435" y="108" width="135" height="105" rx="12" fill="#0f172a" stroke="#5eead4" stroke-width="3"/>
+  <path d="M450 155 H475 L485 130 L498 182 L512 145 L522 155 H555" stroke="#2dd4bf" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="452" y="198" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" fill="#5eead4">HR 72 BPM · SpO2 99%</text>
+  <text x="56" y="80" font-family="Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#ffffff">MODULAR OT &amp; 24/7 ICU SUITE</text>
+  <text x="56" y="104" font-family="Segoe UI, sans-serif" font-size="12" fill="#94a3b8">HEPA Filtered · Robotic Assist · Live Telemetry</text>
+</svg>
